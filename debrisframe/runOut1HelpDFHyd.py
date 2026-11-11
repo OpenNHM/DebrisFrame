@@ -28,7 +28,7 @@ def runOut1HelpDFHyd(debrisDir=""):
 
     Returns
     -------
-    csv-file with initial conditions at the release line
+    csv-file with initial conditions at the cross-section line
     Plots of cross section and rating curve
     cross-section cell centers as csv-file - optional
     """
