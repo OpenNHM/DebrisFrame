@@ -20,7 +20,7 @@ import avaframe.in3Utils.fileHandlerUtils as fU
 import debrisframe.in1Utils.plotUtils as pltUtls
 
 # create local logger under avaframe namespace to use its logging configuration
-log = logging.getLogger("avaframe.debrisframe.in2TopoHyd")
+log = logging.getLogger("avaframe.debrisframe.in2DFHyd")
 
 
 def assignCrossSectionCoords(leveePoints, crossSection):
@@ -59,7 +59,7 @@ def assignCrossSectionCoords(leveePoints, crossSection):
     sLevee = crossSection["s"][idPoint]
 
     if np.min(sLevee) == 0.0 or np.max(sLevee) == crossSection["s"][-1]:
-        message = """At least one levee point lies on the starting or ending point of your release line!
+        message = """At least one levee point lies on the starting or ending point of your cross-section line!
             Ensure that you keep a distance of at least one raster cell interior to the edges"""
         log.error(message)
         raise IndexError(message)
@@ -73,9 +73,9 @@ def assignCrossSectionCoords(leveePoints, crossSection):
     return crossSection
 
 
-def assignRasterCoords(cellSize, xllcenter, yllcenter, releaseLine):
+def assignRasterCoords(cellSize, xllcenter, yllcenter, crossSectionLine):
     """
-    Assign nearest raster coordinates to the release line
+    Assign nearest raster coordinates to the cross-section line
 
     Parameters
     -----------
@@ -85,27 +85,27 @@ def assignRasterCoords(cellSize, xllcenter, yllcenter, releaseLine):
         x-coordinate of the dem origin (cell center)
     yllcenter: float
         y-coordinate of the dem origin (cell center)
-    releaseLine: dict
-        dictionary including starting and ending point of release line
+    crossSectionLine: dict
+        dictionary including starting and ending point of cross-section line
 
     Returns
     --------
-    releaseLine: dict
+    crossSectionLine: dict
         dictionary including new coordinates for start and ending point
     """
 
-    # assign raster cell coord to starting and ending point of release line
+    # assign raster cell coord to starting and ending point of cross-section line
     # snap relative to cell centers, not to global multiples of the cell size
     xcoord = []
     ycoord = []
-    for x, y in zip(releaseLine["x"], releaseLine["y"]):
+    for x, y in zip(crossSectionLine["x"], crossSectionLine["y"]):
         xcoord.append(xllcenter + np.round((x - xllcenter) / cellSize) * cellSize)
         ycoord.append(yllcenter + np.round((y - yllcenter) / cellSize) * cellSize)
 
-    releaseLine["xRaster"] = np.array(xcoord)
-    releaseLine["yRaster"] = np.array(ycoord)
+    crossSectionLine["xRaster"] = np.array(xcoord)
+    crossSectionLine["yRaster"] = np.array(ycoord)
 
-    return releaseLine
+    return crossSectionLine
 
 
 def computeSubArea(elevation, distance, surfElev, idLevee, wetCellIdx, idx):
@@ -164,10 +164,10 @@ def computeSubArea(elevation, distance, surfElev, idLevee, wetCellIdx, idx):
     return subArea, dx
 
 
-def computeRatingCurve(crossSection, topoHydCfg):
+def computeRatingCurve(crossSection, inputHydCfg):
     """
     compute relation between flow area and flow thickness
-    in a given topographic cross section
+    at a given topographic cross section
 
     Parameters
     -----------
@@ -175,8 +175,8 @@ def computeRatingCurve(crossSection, topoHydCfg):
         dictionary containing x,y-coordinates of cross-section cells,
         the elevation of the cross-section cells,
         the path (distance) along the cross-section cells
-    topoHydCfg: configparser object
-        configuration settings for the in2TopoHyd-module
+    inputHydCfg: configparser object
+        configuration settings for the in2DFHyd-module
 
     Returns
     --------
@@ -195,7 +195,7 @@ def computeRatingCurve(crossSection, topoHydCfg):
     # horizontal distance between neighbouring cells
     distance = crossSection["s"]
     # get elevation steps
-    dElev = topoHydCfg["GENERAL"].getfloat("dElev")
+    dElev = inputHydCfg["GENERAL"].getfloat("dElev")
 
     # initialize lists
     thickness = []
@@ -239,7 +239,6 @@ def computeRatingCurve(crossSection, topoHydCfg):
         subXmax = []
         # iteration loop over subarrays
         for sub in idxSub:
-
             # np.trapz() only calculates the area between the vertices (cell centers)
             # if the thickness at the very left and the very right cell is still > 0,
             # there are remaining subareas on both sides that have to be considered
@@ -290,10 +289,10 @@ def computeRatingCurve(crossSection, topoHydCfg):
     return ratingCurve
 
 
-def computeParallelCrossSection(dem, crossSection, topoHydCfg):
+def computeParallelCrossSection(dem, crossSection, inputHydCfg):
     """
     Generates two parallel cross sections in a predefined normal distance
-    on each side of the original release line and computes the mean
+    on each side of the original cross-section line and computes the mean
     elevation along these cross sections between the levee points.
 
     Parameters
@@ -304,17 +303,17 @@ def computeParallelCrossSection(dem, crossSection, topoHydCfg):
         dictionary containing
         x,y-coordinates of cross-section cells
         indices of cross-section cells along dem-raster
-    topoHydCfg: configparser object
-        configuration settings for the in2TopoHyd-module
+    inputHydCfg: configparser object
+        configuration settings for the in2DFHyd-module
 
     Returns
     --------
     meanElev1, meanElev2: float
         mean elevations of the newly generated cross sections
     normalDist: float
-        normal distance to release line
+        normal distance to cross-section line
     unitNormVec1, unitNormVec2: 1D-array
-        unit normal vectors pointing away from release line
+        unit normal vectors pointing away from cross-section line
 
     """
 
@@ -325,8 +324,8 @@ def computeParallelCrossSection(dem, crossSection, topoHydCfg):
     ycoordEnd = crossSection["y"][-1]
     # get cell size of dem
     csz = dem["header"]["cellsize"]
-    # get normal distance to release line
-    normalDist = topoHydCfg["GENERAL"].get("normalDist", fallback="")
+    # get normal distance to cross-section line
+    normalDist = inputHydCfg["GENERAL"].get("normalDist", fallback="")
 
     # get direction of cross section
     dx = xcoordEnd - xcoordStart
@@ -337,13 +336,13 @@ def computeParallelCrossSection(dem, crossSection, topoHydCfg):
     nx1, ny1, _ = DFAtls.normalize(-dy, dx, 0)
     nx2, ny2, _ = DFAtls.normalize(dy, -dx, 0)
 
-    # compute two additional cross sections on both handsides of the release line, respectively,
+    # compute two additional cross sections on both handsides of the cross-section line, respectively,
     # in distance d of original cross section
     if normalDist == "":
         normalDist = 2 * np.sqrt(csz**2 + csz**2)
     else:
         normalDist = float(normalDist)
-    # move starting and ending points of release line in direction of n1 and n2
+    # move starting and ending points of cross-section line in direction of n1 and n2
     xcoordStart1 = xcoordStart + normalDist * nx1
     ycoordStart1 = ycoordStart + normalDist * ny1
     xcoordEnd1 = xcoordEnd + normalDist * nx1
@@ -353,8 +352,14 @@ def computeParallelCrossSection(dem, crossSection, topoHydCfg):
     xcoordEnd2 = xcoordEnd + normalDist * nx2
     ycoordEnd2 = ycoordEnd + normalDist * ny2
     # save results in a dictionary
-    coord1 = {"x": np.array([xcoordStart1, xcoordEnd1]), "y": np.array([ycoordStart1, ycoordEnd1])}
-    coord2 = {"x": np.array([xcoordStart2, xcoordEnd2]), "y": np.array([ycoordStart2, ycoordEnd2])}
+    coord1 = {
+        "x": np.array([xcoordStart1, xcoordEnd1]),
+        "y": np.array([ycoordStart1, ycoordEnd1]),
+    }
+    coord2 = {
+        "x": np.array([xcoordStart2, xcoordEnd2]),
+        "y": np.array([ycoordStart2, ycoordEnd2]),
+    }
     # get elevation for new cross sections
     crossSect1 = getCrossSectionCells(dem, coord1)
     crossSect2 = getCrossSectionCells(dem, coord2)
@@ -371,9 +376,9 @@ def computeParallelCrossSection(dem, crossSection, topoHydCfg):
     return meanElev1, meanElev2, normalDist, unitNormVec1, unitNormVec2
 
 
-def computeSlopeAlongChannel(dem, crossSection, topoHydCfg):
+def computeSlopeAlongChannel(dem, crossSection, inputHydCfg):
     """
-    Computation of the slope of every DEM cell along the release line
+    Computation of the slope of every DEM cell along the cross-section line
     between levee points
 
     Parameters
@@ -384,8 +389,8 @@ def computeSlopeAlongChannel(dem, crossSection, topoHydCfg):
         dictionary containing
         x,y-coordinates of cross-section cells
         indices of cross-section cells along dem-raster
-    topoHydCfg: configparser object
-        configuration settings for the in2TopoHyd-module
+    inputHydCfg: configparser object
+        configuration settings for the in2DFHyd-module
 
     Returns
     --------
@@ -394,14 +399,14 @@ def computeSlopeAlongChannel(dem, crossSection, topoHydCfg):
     """
 
     # get up-/downstream elevations and distance between auxiliary cross sections
-    meanElev1, meanElev2, normalDist, *_ = computeParallelCrossSection(dem, crossSection, topoHydCfg)
+    meanElev1, meanElev2, normalDist, *_ = computeParallelCrossSection(dem, crossSection, inputHydCfg)
     # get slope as central difference
     slope = abs((meanElev1 - meanElev2) / (2 * normalDist))
 
     return slope
 
 
-def computeRelFlowThVel(discharge, topoHydCfg, ratingCurve, dem, crossSection):
+def computeRelFlowThVel(discharge, inputHydCfg, ratingCurve, dem, crossSection):
     """
     For a given discharge this function computes flow thickness (starting from the lowest point)
     and the mean velocity at a certain cross section.
@@ -411,8 +416,8 @@ def computeRelFlowThVel(discharge, topoHydCfg, ratingCurve, dem, crossSection):
     -----------
     discharge: 1D-array
         discharge value
-    topoHydCfg: configparser object
-        configuration settings for the in2TopoHyd-module
+    inputHydCfg: configparser object
+        configuration settings for the in2DFHyd-module
     ratingCurve: dict
         dictionary containing
         thickness values and corresponding flow area
@@ -429,8 +434,8 @@ def computeRelFlowThVel(discharge, topoHydCfg, ratingCurve, dem, crossSection):
         flow velocity
     """
 
-    slope = topoHydCfg["GENERAL"].get("slope", fallback="")
-    velType = topoHydCfg["GENERAL"].get("velType", fallback="rickenmann")
+    slope = inputHydCfg["GENERAL"].get("slope", fallback="")
+    velType = inputHydCfg["GENERAL"].get("velType", fallback="rickenmann")
 
     if velType == "":
         message = "velType not defined!"
@@ -445,7 +450,7 @@ def computeRelFlowThVel(discharge, topoHydCfg, ratingCurve, dem, crossSection):
 
     # definition of the average slope of the cross section in flow direction
     if slope == "":
-        slope = computeSlopeAlongChannel(dem, crossSection, topoHydCfg)
+        slope = computeSlopeAlongChannel(dem, crossSection, inputHydCfg)
     else:
         slope = float(slope)
 
@@ -489,21 +494,21 @@ def computeRelFlowThVel(discharge, topoHydCfg, ratingCurve, dem, crossSection):
     return thickness, meanFlowVel
 
 
-def getCrossSectionCells(dem, releaseLine):
+def getCrossSectionCells(dem, crossSectionLine):
     """
-    Get cells along the release line to generate a terrain cross section
+    Get cells along the cross-section line to generate a terrain cross section
 
     Parameters
     -----------
     dem: dict
         elevation raster data
-    releaseLine: dict
-        dictionary including starting and ending point of release line
+    crossSectionLine: dict
+        dictionary including starting and ending point of cross-section line
 
     Returns
     --------
     crossSection: dict
-        x,y-coordinates, elevation and actual area of cells along release line
+        x,y-coordinates, elevation and actual area of cells along cross-section line
         indices of cross-section cells along dem-raster
     """
 
@@ -516,14 +521,14 @@ def getCrossSectionCells(dem, releaseLine):
     # get actual cell area
     actualArea = dem["areaRaster"]
 
-    # assign raster coords to starting and ending point of release line
-    releaseLine = assignRasterCoords(csz, xllcenter, yllcenter, releaseLine)
-    xcoordStart = releaseLine["xRaster"][0]
-    ycoordStart = releaseLine["yRaster"][0]
-    xcoordEnd = releaseLine["xRaster"][1]
-    ycoordEnd = releaseLine["yRaster"][1]
+    # assign raster coords to starting and ending point of cross-section line
+    crossSectionLine = assignRasterCoords(csz, xllcenter, yllcenter, crossSectionLine)
+    xcoordStart = crossSectionLine["xRaster"][0]
+    ycoordStart = crossSectionLine["yRaster"][0]
+    xcoordEnd = crossSectionLine["xRaster"][1]
+    ycoordEnd = crossSectionLine["yRaster"][1]
 
-    # get direction of release line
+    # get direction of cross-section line
     dx = xcoordEnd - xcoordStart
     dy = ycoordEnd - ycoordStart
 
@@ -614,7 +619,7 @@ def getDEMRaster(debrisDir, debrisCfg):
     return dem
 
 
-def getFlowDirection(crossSection, dem, topoHydCfg):
+def getFlowDirection(crossSection, dem, inputHydCfg):
     """
     This function computes the flow direction.
     Normal to the cross section.
@@ -627,8 +632,8 @@ def getFlowDirection(crossSection, dem, topoHydCfg):
         the path (distance) along the cross-section cells
     dem: dict
         elevation raster data
-    topoHydCfg: configparser object
-        configuration settings for the in2TopoHyd-module
+    inputHydCfg: configparser object
+        configuration settings for the in2DFHyd-module
 
     Returns
     --------
@@ -639,7 +644,7 @@ def getFlowDirection(crossSection, dem, topoHydCfg):
 
     # get up-/downstream elevations and distance between auxiliary cross sections
     meanElev1, meanElev2, _, unitNormVec1, unitNormVec2 = computeParallelCrossSection(
-        dem, crossSection, topoHydCfg
+        dem, crossSection, inputHydCfg
     )
     # get flow direction in x-y-plane
     if meanElev1 > meanElev2:
@@ -723,7 +728,7 @@ def getHydrograph(inputDir):
 
 def getInputShapeFiles(inputDir, folder, fileType, dem, idField=None):
     """
-    Reads release line and levee point data from input shapefiles
+    Reads cross-section line and levee point data from input shapefiles
 
     Parameters
     -----------
@@ -732,7 +737,7 @@ def getInputShapeFiles(inputDir, folder, fileType, dem, idField=None):
     folder: str
         name of folder where the shapefile is located
     fileType: str
-        "Release line", "Levee points" or "Output hydrograph"
+        "cross-section line", "Levee points" or "Output hydrograph"
     dem: dict
         dem dictionary
     idField: str
@@ -755,18 +760,18 @@ def getInputShapeFiles(inputDir, folder, fileType, dem, idField=None):
         log.error(message)
         raise FileNotFoundError(message)
 
-    # get release line
+    # get cross-section line
     shapeFile = shpConv.readLine(fname, fileType, dem)
 
     # check if shapefile includes only two points: starting and ending point
     nPoints = len(shapeFile["x"])
-    if fileType.lower() in ["release line", "levee points"] and nPoints != 2:
+    if fileType.lower() in ["cross-section line", "levee points"] and nPoints != 2:
         message = f"{fileType} consists of more/less than 2 points! Only starting and ending point allowed!"
         log.error(message)
         raise ValueError(message)
 
     lenFeature = np.array(shapeFile["Length"])
-    if fileType.lower() not in ["release line", "levee points"] and not all(lenFeature  == 2):
+    if fileType.lower() not in ["cross-section line", "levee points"] and not all(lenFeature == 2):
         message = f"{fileType} consists of more/less than 2 points! Only starting and ending point allowed!"
         log.error(message)
         raise ValueError(message)
@@ -894,22 +899,22 @@ def assignToWetCell(crossSection, dem, ratingCurve, releaseThickness, releaseVol
     return wetCells
 
 
-def in2TopoHydMain(debrisDir, topoHydCfg, debrisCfg):
+def in2DFHydMain(debrisDir, inputHydCfg, debrisCfg):
     """
-    Main script to get the initial conditions for a release line as a csv-file
+    Main script to get the initial conditions for a cross-section line as a csv-file
 
     Parameters
     -----------
     debrisDir: str or pathlib path
         path to debris-flow directory
-    topoHydCfg: configparser.ConfigParser
-        configuration file for the in2TopoHyd-module
+    inputHydCfg: configparser.ConfigParser
+        configuration file for the in2DFHyd-module
     debrisCfg: configparser.ConfigParser
             configuration file for the c1TIF-module
 
     Returns
     --------
-    csv-file with initial conditions at the release line
+    csv-file with initial conditions at the cross-section line
     Plots of cross section and rating curve
     cross-section cell centers as csv-file - optional
 
@@ -919,7 +924,7 @@ def in2TopoHydMain(debrisDir, topoHydCfg, debrisCfg):
     # initProj.cleanSingleAvaDir(debrisDir, deleteOutput=False)
 
     # create output directory
-    outputDir = pathlib.Path(debrisDir, "Outputs", "in2TopoHyd")
+    outputDir = pathlib.Path(debrisDir, "Outputs", "in2DFHyd")
     fU.makeADir(outputDir)
 
     # +++ 1. read input data
@@ -928,22 +933,30 @@ def in2TopoHydMain(debrisDir, topoHydCfg, debrisCfg):
     # get dem
     dem = getDEMRaster(debrisDir, debrisCfg)
 
-    # get release line and levee points
+    # get cross-section line and levee points
     inputDir = pathlib.Path(debrisDir, "Inputs")
-    releaseLine = getInputShapeFiles(
-        inputDir=inputDir, folder="XSECT", fileType="Release line", dem=dem, idField=None
+    crossSectionLine = getInputShapeFiles(
+        inputDir=inputDir,
+        folder="XSECT",
+        fileType="cross-section line",
+        dem=dem,
+        idField=None,
     )
     leveePoints = getInputShapeFiles(
-        inputDir=inputDir, folder="LEVEE", fileType="Levee points", dem=dem, idField=None
+        inputDir=inputDir,
+        folder="LEVEE",
+        fileType="Levee points",
+        dem=dem,
+        idField=None,
     )
-    # output files are named after the release-line shapefile in Inputs/XSECT
-    outputName = releaseLine["fname"].stem
+    # output files are named after the cross-section line shapefile in Inputs/XSECT
+    outputName = crossSectionLine["fname"].stem
 
-    # +++ 2. get all cells along the release line
-    log.info("Get all cells along the release line")
+    # +++ 2. get all cells along the cross-section line
+    log.info("Get all cells along the cross-section line")
 
     # get cross section cells
-    crossSection = getCrossSectionCells(dem, releaseLine)
+    crossSection = getCrossSectionCells(dem, crossSectionLine)
     # get distance between cells
     crossSection = geoTrans.computeS(crossSection)
 
@@ -951,9 +964,13 @@ def in2TopoHydMain(debrisDir, topoHydCfg, debrisCfg):
     crossSection = assignCrossSectionCoords(leveePoints, crossSection)
 
     # export cross section cell centers as points for plausibility check
-    if topoHydCfg["EXPORTS"].getboolean("exportCrossSectionCells"):
+    if inputHydCfg["EXPORTS"].getboolean("exportCrossSectionCells"):
         file = pd.DataFrame(
-            {"x": crossSection["x"], "y": crossSection["y"], "elev": crossSection["elevation"]}
+            {
+                "x": crossSection["x"],
+                "y": crossSection["y"],
+                "elev": crossSection["elevation"],
+            }
         )
         path = outputDir / f"{outputName}_crossSectionCells.csv"
         file.to_csv(path, sep=",", decimal=".", header=True, index=False)
@@ -964,11 +981,14 @@ def in2TopoHydMain(debrisDir, topoHydCfg, debrisCfg):
     log.info("Calculate hydraulic boundary conditions")
 
     # compute rating curve
-    ratingCurve = computeRatingCurve(crossSection, topoHydCfg)
+    ratingCurve = computeRatingCurve(crossSection, inputHydCfg)
 
     # plot cross section and rating curve for plausibility check
     pltUtls.plotRatingCurve(
-        ratingCurve=ratingCurve, crossSection=crossSection, outputDir=outputDir, outputName=outputName
+        ratingCurve=ratingCurve,
+        crossSection=crossSection,
+        outputDir=outputDir,
+        outputName=outputName,
     )
 
     # get hydrograph data
@@ -976,7 +996,11 @@ def in2TopoHydMain(debrisDir, topoHydCfg, debrisCfg):
 
     # get release flow thicknesses and velocities
     relTh, vel = computeRelFlowThVel(
-        hydrograph["discharge"], topoHydCfg, ratingCurve=ratingCurve, dem=dem, crossSection=crossSection
+        hydrograph["discharge"],
+        inputHydCfg,
+        ratingCurve=ratingCurve,
+        dem=dem,
+        crossSection=crossSection,
     )
 
     # distribute flow thickness and release volume over wetted cells
@@ -985,9 +1009,9 @@ def in2TopoHydMain(debrisDir, topoHydCfg, debrisCfg):
     # +++ 5. get flow direction
     log.info("Get flow direction")
 
-    # normal to release line
+    # normal to cross-section line
     # Vx, Vy, Vz -> vel magnitude multiplied by unit vector of direction
-    flwDirection = getFlowDirection(crossSection=crossSection, dem=dem, topoHydCfg=topoHydCfg)
+    flwDirection = getFlowDirection(crossSection=crossSection, dem=dem, inputHydCfg=inputHydCfg)
     vx = np.round(vel * flwDirection[0], decimals=2)
     vy = np.round(vel * flwDirection[1], decimals=2)
     vz = np.round(vel * flwDirection[2], decimals=2)
