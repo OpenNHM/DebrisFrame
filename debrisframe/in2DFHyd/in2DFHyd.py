@@ -53,6 +53,21 @@ def assignCrossSectionCoords(leveePoints, crossSection):
         dist = np.sqrt(diffX * diffX + diffY * diffY)
         idPoint.append(np.argmin(dist))
 
+    if len(set(idPoint)) == 1:
+        message = """The two levee points share the same cross-section cell!
+        Ensure that the levee points are assigned to different locations."""
+        log.error(message)
+        raise ValueError(message)
+    
+    sLevee = crossSection["s"][idPoint]
+    # levee points are must not match the starting nor
+    # the ending point of the cross section
+    if np.min(sLevee) == 0.0:
+        idPoint[0] = idPoint[0] + 1
+    if np.max(sLevee) == crossSection["s"][-1]:
+        idPoint[-1] = idPoint[-1] - 1
+
+    sLevee = crossSection["s"][idPoint]
     xLevee = crossSection["x"][idPoint]
     yLevee = crossSection["y"][idPoint]
     elevLevee = crossSection["elevation"][idPoint]
@@ -79,7 +94,7 @@ def assignRasterCoords(cellSize, xllcenter, yllcenter, crossSectionLine):
 
     Parameters
     -----------
-    cellSize: int
+    cellSize: float
         dem cell size
     xllcenter: float
         x-coordinate of the dem origin (cell center)
@@ -415,7 +430,7 @@ def computeRelFlowThVel(discharge, inputHydCfg, ratingCurve, dem, crossSection):
     Parameters
     -----------
     discharge: 1D-array
-        discharge value
+        discharge values
     inputHydCfg: configparser object
         configuration settings for the in2DFHyd-module
     ratingCurve: dict
@@ -437,16 +452,12 @@ def computeRelFlowThVel(discharge, inputHydCfg, ratingCurve, dem, crossSection):
     slope = inputHydCfg["GENERAL"].get("slope", fallback="")
     velType = inputHydCfg["GENERAL"].get("velType", fallback="rickenmann")
 
-    if velType == "":
-        message = "velType not defined!"
-        log.error(message)
-        raise ValueError(message)
-    supportedVelTypes = ("rickenmann",)
-    if velType not in supportedVelTypes:
+    supportedVelTypes = ("rickenmann",
+                         "voellmy")
+    if velType.lower() not in supportedVelTypes:
         message = f"velType '{velType}' not supported! Supported values: {', '.join(supportedVelTypes)}"
         log.error(message)
         raise ValueError(message)
-    # TODO: necessary when fallback is active?
 
     # definition of the average slope of the cross section in flow direction
     if slope == "":
@@ -456,22 +467,21 @@ def computeRelFlowThVel(discharge, inputHydCfg, ratingCurve, dem, crossSection):
 
     log.info(f"chosen slope: {slope:.2f}")
 
+    # get mean discharge for every time interval
+    meanDischarge = (discharge[1:] + discharge[:-1]) / 2
+
     # compute mean flow velocity for every time interval
     if velType == "rickenmann":
-        # flow velocity after Rickenmann (1999)
-        meanFlowVel = [
-            2.1
-            * math.pow(slope, 0.33)
-            * 0.5
-            * (math.pow(discharge[q], 0.33) + math.pow(discharge[q + 1], 0.33))
-            for q in range(len(discharge) - 1)
-        ]
+        meanFlowVel = 2.1 * np.power(meanDischarge, 1 / 3) * np.power(slope, 1 / 3)
+
+    # elif velType == "voellmy":
+    #     muvoellmy = inputHydCfg["com1DFA_com1DFA_override"].get("muvoellmy", fallback= 0.155)
+    #     xsivoellmy = inputHydCfg["com1DFA_com1DFA_override"].get("xsivoellmy", fallback= 200)
+
+        
+            
     # TODO: add additional methods for calculating the flow velocity
 
-    meanFlowVel = np.array(meanFlowVel)
-
-    # get mean discharge for every time interval
-    meanDischarge = [(discharge[q] + discharge[q + 1]) * 0.5 for q in range(len(discharge) - 1)]
     # calculate corresponding flow area
     flowArea = meanDischarge / meanFlowVel
 
@@ -488,6 +498,7 @@ def computeRelFlowThVel(discharge, inputHydCfg, ratingCurve, dem, crossSection):
         raise ValueError(message)
     # interpolate start flow thickness
     thickness = np.interp(flowArea, flowAreaRC, thicknessRC)
+    thickness = np.round(thickness, decimals=2)
 
     meanFlowVel = np.round(meanFlowVel, decimals=1)
 
@@ -589,7 +600,6 @@ def getDEMRaster(debrisDir, debrisCfg):
     meshCellSize = debrisCfg.getfloat("com1DFA_com1DFA_override", "meshCellSize")
     # check if desired mesh cell sizes matches the cell size of the actual DEM
     if cellsize != meshCellSize:
-        # TODO: get fallback values from default config file?
         # get parameters
         meshCellSizeThreshold = debrisCfg["com1DFA_com1DFA_override"].get(
             "meshCellSizeThreshold", fallback="0.001"
@@ -705,15 +715,9 @@ def getHydrograph(inputDir):
     hydrograph = pd.read_csv(fname, sep=",", decimal=".", header=0)
     discharge = np.array(hydrograph["discharge"])
     timestep = np.array(hydrograph["timestep"])
-    # check if time steps are equidistant
-    dt = np.unique(np.diff(timestep))
-    if len(dt) != 1:
-        message = "time interval of hydrograph is not uniform!"
-        log.error(message)
-        raise ValueError(message)
     # get release volume for every time step
-    relVol = [float((discharge[t + 1] + discharge[t]) * 0.5 * dt[0]) for t in range(len(timestep) - 1)]
-    relVol = np.array(relVol)
+    dt = np.diff(timestep)
+    relVol = 0.5 * (discharge[:-1] + discharge[1:]) * dt
 
     # create dictionary
     hydrograph = {}
@@ -874,6 +878,7 @@ def assignToWetCell(crossSection, dem, ratingCurve, releaseThickness, releaseVol
         # distribute release volumina due to the cells area proportions
         # get sub-flow areas
         idx = min(idLevee) + idx
+        #TODO: schraege cell size
         subAreas = thickCells * csz
         # compute area proportions
         coeff = subAreas / np.sum(subAreas)
