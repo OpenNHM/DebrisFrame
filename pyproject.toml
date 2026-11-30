@@ -79,15 +79,6 @@ pixi-pycharm = "*"
 debrisframe = { path = "./", editable = true }
 avaframe = { path = "../AvaFrame", editable = true }
 
-# The local editable AvaFrame reports a pre-release dev version (e.g. 2.1+57.g...),
-# which cannot satisfy debrisframe's published avaframe>=2.2 pin. Relax the
-# constraint for local development; the published metadata keeps the pin.
-[tool.pixi.feature.dev.pypi-options.dependency-overrides]
-avaframe = ">2.1"
-
-[tool.pixi.feature.dev.pypi-options]
-prerelease-mode = "allow"
-
 # Environments
 [tool.pixi.environments]
 default = { features = ["dev"], solve-group = "default" }

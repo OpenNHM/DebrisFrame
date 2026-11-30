@@ -34,12 +34,13 @@ For details on the underlying modules, see the linked module pages.
       * ``Release layer(s)`` (optional) - required only if the csv file has no x/y columns.
       * ``Time dependent release values / release geometry`` (optional) - csv file; defines the release
         geometry if it contains x/y columns. The ``<crossSectionName>.csv`` (named after the ``XSECT`` shapefile)
-        produced by the *Hydrograph Starting Condition (in2TopoHyd)* tool can be used here as the time dependent
+        produced by the *Hydrograph Starting Condition (in2DFHyd)* tool can be used here as the time dependent
         release input.
       * ``Secondary release layer`` (optional) - only one is allowed.
       * ``Entrainment layer`` (optional) - only one is allowed.
       * ``Resistance layer`` (optional) - only one is allowed.
-      * ``Destination folder`` (required) - process directory.
+      * ``Destination folder`` (optional) - process directory. If not set, a temporary directory is used and the
+        results are lost once it is cleaned up.
       * ``Expert configuration file`` (advanced, optional) - ``c1TIFCfg.ini``. See
         :ref:`moduleC1TIF:Model configuration`.
 
@@ -47,8 +48,8 @@ For details on the underlying modules, see the linked module pages.
 
       * ``Output layer`` - simulation result.
 
-   Hydrograph Starting Condition (in2TopoHyd)
-      Computes the initial conditions at a release line via module :py:mod:`in2TopoHyd`.
+   Hydrograph Starting Condition (in2DFHyd)
+      Computes the initial conditions at a cross-section line via module :py:mod:`in2DFHyd`.
       The resulting ``<crossSectionName>.csv`` (named after the ``XSECT`` shapefile) can be used as the time
       dependent release input (``Time dependent release values / release geometry``) for the
       *Thickness integrated flow (c1)* tool.
@@ -56,13 +57,14 @@ For details on the underlying modules, see the linked module pages.
       Inputs:
 
       * ``DEM layer`` (required) - raster layer.
-      * ``Release line`` (required) - line with exactly two points (start and end).
+      * ``Cross-section line`` (required) - line with exactly two points (start and end).
       * ``Levee points`` (required) - two points, left and right bank.
       * ``Hydrograph csv file`` (required) - csv file with the columns ``timestep`` (values in [s]) and
         ``discharge`` (values in [m³/s]).
-      * ``Destination folder`` (required) - process directory.
-      * ``Expert configuration file`` (advanced, optional) - ``in2TopoHydCfg.ini``. See
-        :ref:`moduleIn2TopoHyd:Model configuration`.
+      * ``Destination folder`` (optional) - process directory. If not set, a temporary directory is used and the
+        results are lost once it is cleaned up.
+      * ``Expert configuration file`` (advanced, optional) - ``in2DFHydCfg.ini``. See
+        :ref:`moduleIn2DFHyd:Model configuration`.
 
       Outputs:
 
@@ -77,7 +79,8 @@ For details on the underlying modules, see the linked module pages.
       * ``DEM layer`` (required) - raster layer.
       * ``Release point`` (required) - exactly one point. It is transformed to the projection of the DEM if
         necessary.
-      * ``Destination folder`` (required) - process directory.
+      * ``Destination folder`` (optional) - process directory. If not set, a temporary directory is used and the
+        results are lost once it is cleaned up.
 
       Outputs:
 
@@ -89,8 +92,8 @@ For details on the underlying modules, see the linked module pages.
 
       Inputs:
 
-      * ``Module`` (required) - select either ``c1TIF`` or ``in2TopoHyd``.
-      * ``Destination file`` (required) - ini file to write.
+      * ``Module`` (required) - select either ``c1TIF`` or ``in2DFHyd``.
+      * ``Destination file`` (optional) - ini file to write. If not set, a temporary file is used.
 
       Outputs:
 
