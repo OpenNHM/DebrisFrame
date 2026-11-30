@@ -16,7 +16,7 @@ Replace ``[YOURDIR]`` and ``[DEBRIS]`` with the directory from your installation
 debris-flow directory, respectively.
 
 Make sure you have all the input data you need to run the modules you want to execute (`c1TIF <file:///C:/Users/jlahrssen/DebrisFrame/docs/_build/html/moduleC1TIF.html>`_,
-:ref:`moduleIn2TopoHyd:Input`).
+:ref:`moduleIn2DFHyd:Input`).
 
 If desired, you can modify the configuration settings as described in :ref:`moduleC1TIF:Model configuration`.
 
@@ -40,13 +40,13 @@ Relevant parameters
 -------------------
 
 Basically, the meaning of the single parameters in ``c1TIF/c1TIFCfg.ini`` is explained in the `AvaFrame <https://docs.avaframe.org/en/latest/index.html>`_ and
-`DebrisFrame <https://docs.debrisframe.org/en/latest/index.html>` documentation.
+`DebrisFrame <https://docs.debrisframe.org/en/latest/index.html>`_ documentation.
 However, the following ones are especially relevant because they control the workflow for :py:mod:`c1TIF`.
 
 * To select the Hydrograph starting condition for :py:mod:`c1TIF`, set ``inputHydrograph = True`` (and ``timeDependentRelease = True`` -> default).
-  This setting uses the ``in2TopoHyd`` module to compute the starting condition.
-  The section ``[in2TopoHyd_in2TopoHyd_override]`` of the configuration file lists the specific parameters for the module.
-  Detailed information about these parameters can be found in :ref:`moduleIn2TopoHyd:Model configuration`.
+  This setting uses the ``in2DFHyd`` module to compute the starting condition.
+  The section ``[in2DFHyd_in2DFHyd_override]`` of the configuration file lists the specific parameters for the module.
+  Detailed information about these parameters can be found in :ref:`moduleIn2DFHyd:Model configuration`.
   If ``timeDependentRelease`` is set to ``False``, the starting condition is calculated from a `release area <https://docs.avaframe.org/en/latest/moduleCom1DFA.html#input>`_.
 
 
