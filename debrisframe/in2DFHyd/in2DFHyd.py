@@ -58,7 +58,7 @@ def assignCrossSectionCoords(leveePoints, crossSection):
         Ensure that the levee points are assigned to different locations."""
         log.error(message)
         raise ValueError(message)
-    
+
     sLevee = crossSection["s"][idPoint]
     # levee points are must not match the starting nor
     # the ending point of the cross section
@@ -452,8 +452,7 @@ def computeRelFlowThVel(discharge, inputHydCfg, ratingCurve, dem, crossSection):
     slope = inputHydCfg["GENERAL"].get("slope", fallback="")
     velType = inputHydCfg["GENERAL"].get("velType", fallback="rickenmann")
 
-    supportedVelTypes = ("rickenmann",
-                         "voellmy")
+    supportedVelTypes = ("rickenmann", "voellmy")
     if velType.lower() not in supportedVelTypes:
         message = f"velType '{velType}' not supported! Supported values: {', '.join(supportedVelTypes)}"
         log.error(message)
@@ -478,8 +477,6 @@ def computeRelFlowThVel(discharge, inputHydCfg, ratingCurve, dem, crossSection):
     #     muvoellmy = inputHydCfg["com1DFA_com1DFA_override"].get("muvoellmy", fallback= 0.155)
     #     xsivoellmy = inputHydCfg["com1DFA_com1DFA_override"].get("xsivoellmy", fallback= 200)
 
-        
-            
     # TODO: add additional methods for calculating the flow velocity
 
     # calculate corresponding flow area
@@ -878,7 +875,7 @@ def assignToWetCell(crossSection, dem, ratingCurve, releaseThickness, releaseVol
         # distribute release volumina due to the cells area proportions
         # get sub-flow areas
         idx = min(idLevee) + idx
-        #TODO: schraege cell size
+        # TODO: schraege cell size
         subAreas = thickCells * csz
         # compute area proportions
         coeff = subAreas / np.sum(subAreas)
@@ -998,6 +995,9 @@ def in2DFHydMain(debrisDir, inputHydCfg, debrisCfg):
 
     # get hydrograph data
     hydrograph = getHydrograph(inputDir)
+
+    # plot input hydrograph
+    pltUtls.plotInputHydrograph(hydrograph, outputDir, outputName)
 
     # get release flow thicknesses and velocities
     relTh, vel = computeRelFlowThVel(

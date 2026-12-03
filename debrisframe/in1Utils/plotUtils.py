@@ -4,6 +4,7 @@ Plotting helper functions
 
 # load modules
 import matplotlib.pyplot as plt
+import numpy as np
 
 # local imports
 import avaframe.in3Utils.fileHandlerUtils as fU
@@ -32,7 +33,7 @@ def plotCrossSection(crossSection, outputDir, outputName):
     """
 
     # plot cross section
-    fig, ax = plt.subplots(figsize=(pU.figW, pU.figH))
+    fig, ax = plt.subplots(figsize=(10, 8))
 
     ax.plot(crossSection["s"], crossSection["elevation"])
     ax.scatter(
@@ -90,7 +91,7 @@ def plotRatingCurve(ratingCurve, crossSection, outputDir, outputName):
     xmax = ratingCurve["xmax"]
 
     # plot cross section
-    fig, ax = plt.subplots(ncols=1, nrows=2, figsize=(pU.figW, pU.figH))
+    fig, ax = plt.subplots(ncols=1, nrows=2, figsize=(10, 8))
 
     ax[0].plot(crossSection["s"], crossSection["elevation"])
     ax[0].scatter(
@@ -126,4 +127,49 @@ def plotRatingCurve(ratingCurve, crossSection, outputDir, outputName):
     path = outputDir / "Plots"
     fU.makeADir(path)
     fig.savefig(path / f"{outputName}_ratingCurve.png")
+    plt.close(fig)
+
+
+def plotInputHydrograph(inputHydDict, outputDir, outputName):
+    """
+    Plot hydrograph and cumulative volume at release cross-section line
+
+    Parameters
+    -----------
+    inputHydDict: dict
+        dictionary containing
+        timestep, discharge and release volume of the input hydrograph
+    outputDir: str or Path
+        path to output directory of in2DFHyd module
+    outputName: str
+        name of the cross section-line shapefile, used as prefix of the plot name
+
+    Returns
+    --------
+    Plot: .png
+        saves plot in debris-flow directory
+    """
+
+    t = inputHydDict["timestep"]
+    discharge = inputHydDict["discharge"]
+    volume = np.cumsum(inputHydDict["relVol"])
+
+    fig, ax = plt.subplots(nrows=2, ncols=1, figsize=(pU.figW, pU.figH))
+    ax[0].plot(t, discharge, color="brown")
+    ax[1].plot(t[1:], volume, color="brown")
+
+    ax[0].set_xlabel("time [s]")
+    ax[0].set_ylabel("discharge [m³/s]")
+    ax[0].grid(color="gray", linestyle="--", linewidth=0.5, alpha=0.6)
+    ax[1].set_xlabel("time [s]")
+    ax[1].set_ylabel("cumulative volume [m³]")
+    ax[1].set_title(f"total cumulative volume = {np.max(volume):.02f} m³")
+    ax[1].grid(color="gray", linestyle="--", linewidth=0.5, alpha=0.6)
+    plt.suptitle(f"Input hydrograph")
+
+    # check if directory already exists
+    path = outputDir / "Plots"
+    fU.makeADir(path)
+
+    fig.savefig(path / f"{outputName}_inputHydrograph.png")
     plt.close(fig)
