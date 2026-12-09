@@ -14,9 +14,7 @@ from debrisframe.in2DFHyd import in2DFHyd
 
 def _inputHydCfg(dElev="0.5", normalDist="2.0"):
     cfg = configparser.ConfigParser()
-    cfg["GENERAL"] = {"dElev": dElev,
-                      "normalDist": normalDist
-    }
+    cfg["GENERAL"] = {"dElev": dElev, "normalDist": normalDist}
     return cfg
 
 
@@ -94,7 +92,10 @@ def test_getCrossSectionCells_snapsSlantedLineToCellCenters():
         "rasterData": np.zeros((10, 10)),
         "areaRaster": np.full((10, 10), cellSize * cellSize),
     }
-    crossSectionLine = {"x": np.array([1001.0, 1007.0]), "y": np.array([2001.0, 2005.0])}
+    crossSectionLine = {
+        "x": np.array([1001.0, 1007.0]),
+        "y": np.array([2001.0, 2005.0]),
+    }
 
     crossSection = in2DFHyd.getCrossSectionCells(dem, crossSectionLine)
 
@@ -125,8 +126,12 @@ def test_computeRatingCurve():
     assert np.all(ratingCurve["flowArea"] == flowAreaTest)
     assert ratingCurve["minElevation"] == 0.0
     assert np.all(ratingCurve["surfElev"] == surfElevTest)
-    assert np.all(np.array(ratingCurve["xmin"]) == np.array([[float(2.0 - t / dHdx)] for t in thicknessTest]))
-    assert np.all(np.array(ratingCurve["xmax"]) == np.array([[float(4.0 + t / dHdx)] for t in thicknessTest]))
+    assert np.all(
+        np.array(ratingCurve["xmin"]) == np.array([[float(2.0 - t / dHdx)] for t in thicknessTest])
+    )
+    assert np.all(
+        np.array(ratingCurve["xmax"]) == np.array([[float(4.0 + t / dHdx)] for t in thicknessTest])
+    )
 
 
 def test_computeRatingCurve_flatChannelRaises():
@@ -144,7 +149,7 @@ def test_computeRatingCurve_flatChannelRaises():
 
     with pytest.raises(ValueError, match="channel"):
         in2DFHyd.computeRatingCurve(crossSection, _inputHydCfg())
-    
+
 
 def test_computeRatingCurve_returnsNonEmptyForValidChannel():
     """Check that a proper V-shaped channel still yields a non-empty rating curve."""
@@ -288,6 +293,7 @@ def test_assignRasterCoords():
     assert np.all(result["xRaster"] == np.array([0.0, 8.0]))
     assert np.all(result["yRaster"] == np.array([4.0, 4.0]))
 
+
 def test_computeSubArea():
     """Check computation of subarea at the boundaries of a wetted cross section"""
 
@@ -303,7 +309,7 @@ def test_computeSubArea():
     subArea, dx = in2DFHyd.computeSubArea(elevation, distance, surfElev, idLevee, wetCellIdx, idx)
 
     dElev = surfElev - 2.0
-    subAreaTest = 0.5 * 0.5 * csz * dElev # half area of a rectangle
+    subAreaTest = 0.5 * 0.5 * csz * dElev  # half area of a rectangle
 
     assert subArea == subAreaTest
     assert dx == csz / 2
@@ -315,7 +321,7 @@ def test_computeSubArea():
     subArea, dx = in2DFHyd.computeSubArea(elevation, distance, surfElev, idLevee, wetCellIdx, idx)
 
     dElev = surfElev - 1.0
-    subAreaTest = 0.5 * 0.75 * csz * dElev # half area of a rectangle
+    subAreaTest = 0.5 * 0.75 * csz * dElev  # half area of a rectangle
 
     assert subArea == subAreaTest
     assert dx == csz * 0.75
@@ -324,7 +330,7 @@ def test_computeSubArea():
     idx = 2
 
     with pytest.raises(ValueError, match="idx must be 0 or -1"):
-            in2DFHyd.computeSubArea(elevation, distance, surfElev, idLevee, wetCellIdx, idx)
+        in2DFHyd.computeSubArea(elevation, distance, surfElev, idLevee, wetCellIdx, idx)
 
 
 def test_computeParallelCrossSection():
@@ -349,7 +355,10 @@ def test_computeRelFlowThVel():
     cfg = _inputHydCfg()
     cfg["GENERAL"]["slope"] = "0.1"
     discharge = np.array([1.0, 8.0, 27.0])
-    ratingCurve = {"flowArea": np.array([0.0, 5.0, 15.0]), "thickness": np.array([0.0, 2.0, 4.0])}
+    ratingCurve = {
+        "flowArea": np.array([0.0, 5.0, 15.0]),
+        "thickness": np.array([0.0, 2.0, 4.0]),
+    }
 
     thickness, meanFlowVel = in2DFHyd.computeRelFlowThVel(
         discharge, cfg, ratingCurve, dem=None, crossSection=None

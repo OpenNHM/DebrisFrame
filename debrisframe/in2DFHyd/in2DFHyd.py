@@ -452,7 +452,7 @@ def computeRelFlowThVel(discharge, inputHydCfg, ratingCurve, dem, crossSection):
     slope = inputHydCfg["GENERAL"].get("slope", fallback="")
     velType = inputHydCfg["GENERAL"].get("velType", fallback="rickenmann")
 
-    supportedVelTypes = ("rickenmann")
+    supportedVelTypes = "rickenmann"
     if velType.lower() not in supportedVelTypes:
         message = f"velType '{velType}' not supported! Supported values: {', '.join(supportedVelTypes)}"
         log.error(message)
