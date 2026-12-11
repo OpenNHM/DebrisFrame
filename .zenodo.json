@@ -1,0 +1,29 @@
+{
+  "creators": [
+    {
+      "affiliation": "University of Natural Resources and Life Sciences (BOKU)",
+      "name": "Julian Larssen",
+      "orcid": "0009-0007-7642-8192"
+    },
+    {
+      "affiliation": "Austrian Research Centre for Forests (BFW)",
+      "name": "Paula Spannring",
+      "orcid": "0009-0005-1843-264X"
+    },
+    {
+      "affiliation": "Austrian Research Centre for Forests (BFW)",
+      "name": "Felix Oesterle",
+      "orcid": "0000-0002-7772-6884"
+    },
+    {
+      "affiliation": "Austrian Research Centre for Forests (BFW)",
+      "name": "Jan-Thomas Fischer",
+      "orcid": "0000-0001-5179-6457"
+    },
+    {
+      "affiliation": "University of Natural Resources and Life Sciences (BOKU)",
+      "name": "Roland Kaitna",
+      "orcid": "0000-0002-2289-723X"
+    }
+  ]
+}

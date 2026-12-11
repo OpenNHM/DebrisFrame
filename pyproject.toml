@@ -30,7 +30,7 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "http://opennhm.org"
+Homepage = "https://opennhm.org"
 Repository = "https://github.com/OpenNHM/DebrisFrame"
 Issues = "https://github.com/OpenNHM/DebrisFrame/issues"
 
