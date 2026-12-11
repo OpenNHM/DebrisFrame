@@ -1,6 +1,7 @@
 # DebrisFrame
 
 [![PyPI](https://img.shields.io/pypi/v/debrisframe.svg)](https://pypi.org/project/debrisframe/)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.22938822.svg)](https://doi.org/10.5281/zenodo.22938822)
 
 Install from PyPI:
 
