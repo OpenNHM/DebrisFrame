@@ -274,8 +274,7 @@ If preprocessing or the subsequent simulation fails, check the following:
 * Do the DEM, cross section line and levee points use the same CRS?
 * Does the cross section line contain exactly two vertices and run across the
   channel, perpendicular to the expected flow direction?
-* Does the levee-point shapefile contain exactly two points, correctly
-  positioned away from the cross section endpoints?
+* Does the levee-point shapefile contain exactly two points?
 * Do the hydrograph columns, units and timestep interval match the required
   format?
 * Are the output plots plausible? They may explain error messages.
